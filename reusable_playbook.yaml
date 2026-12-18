@@ -1,0 +1,40 @@
+Reusing tasks as handlers
+You can also use includes and imports in the Handlers: running operations on change section of a playbook. For example, if you want to define how to restart Apache, you only have to do that once for all of your playbooks. You might make a restarts.yml file that looks like:
+
+# restarts.yml
+- name: Restart apache
+  ansible.builtin.service:
+    name: apache
+    state: restarted
+
+- name: Restart mysql
+  ansible.builtin.service:
+    name: mysql
+    state: restarted
+    
+You can trigger handlers from either an import or an include, but the procedure is different for each method of reuse. If you include the file, you must notify the include itself, which triggers all the tasks in restarts.yml. If you import the file, you must notify the individual task(s) within restarts.yml. You can mix direct tasks and handlers with included or imported tasks and handlers.
+
+Triggering included (dynamic) handlers
+Includes are executed at run-time, so the name of the include exists during play execution, but the included tasks do not exist until the include itself is triggered. To use the Restart apache task with dynamic reuse, refer to the name of the include itself. This approach triggers all tasks in the included file as handlers. For example, with the task file shown above:
+
+- name: Trigger an included (dynamic) handler
+  hosts: localhost
+  handlers:
+    - name: Restart services
+      include_tasks: restarts.yml
+  tasks:
+    - command: "true"
+      notify: Restart services
+Triggering imported (static) handlers
+Imports are processed before the play begins, so the name of the import no longer exists during play execution, but the names of the individual imported tasks do exist. To use the Restart apache task with static reuse, refer to the name of each task or tasks within the imported file. For example, with the task file shown above:
+
+- name: Trigger an imported (static) handler
+  hosts: localhost
+  handlers:
+    - name: Restart services
+      import_tasks: restarts.yml
+  tasks:
+    - command: "true"
+      notify: Restart apache
+    - command: "true"
+      notify: Restart mysql
